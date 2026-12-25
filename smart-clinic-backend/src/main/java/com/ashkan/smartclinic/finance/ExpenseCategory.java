@@ -1,0 +1,5 @@
+package com.ashkan.smartclinic.finance;
+
+public enum ExpenseCategory {
+    SALARIES, RENT, UTILITIES, MEDICAL_SUPPLIES, MEDICINES, EQUIPMENT, MAINTENANCE, MARKETING, INSURANCE, ADMINISTRATION, OTHER
+}

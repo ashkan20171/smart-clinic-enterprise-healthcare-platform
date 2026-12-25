@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: smartclinic
+      POSTGRES_USER: smartclinic
+      POSTGRES_PASSWORD: local-dev-change-me
+    volumes:
+      - clinic-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartclinic -d smartclinic"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  app:
+    build:
+      context: .
+      args:
+        MAVEN_PROFILES: ${MAVEN_PROFILES:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/smartclinic
+      DATABASE_USERNAME: smartclinic
+      DATABASE_PASSWORD: local-dev-change-me
+      APP_ADMIN_USERNAME: clinic-admin
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?Set a strong APP_ADMIN_PASSWORD in your environment}
+      JWT_SECRET: ${JWT_SECRET:?Set a random JWT_SECRET of at least 32 characters}
+      H2_CONSOLE: "false"
+volumes:
+  clinic-db:

@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smartclinic
+      POSTGRES_USER: ${DATABASE_USERNAME:-smartclinic}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [clinic-private]
+
+  backend:
+    build:
+      context: ./smart-clinic-backend
+      args:
+        MAVEN_PROFILES: ${MAVEN_PROFILES:-}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/smartclinic
+      CLINIC_DOCUMENTS_DIRECTORY: /var/lib/smart-clinic/private-uploads
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - clinic_documents:/var/lib/smart-clinic/private-uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [clinic-private]
+
+volumes:
+  postgres_data:
+  clinic_documents:
+
+networks:
+  clinic-private:
+    driver: bridge
